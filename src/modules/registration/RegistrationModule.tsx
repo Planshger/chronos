@@ -6,8 +6,7 @@ import {
   Role,
   UserStatus,
   injectMobxStore,
-  ApiErrorStore,
-  withLoading,
+  useLoading,
   Loader,
   AuthFormCard,
   AuthFormContent,
@@ -21,11 +20,11 @@ import { RegistrationToggleButton, RegistrationToggleSection } from './Registrat
 
 interface RegistrationModuleProps {
   authStore: AuthStore;
-  apiErrorStore: ApiErrorStore;
 }
 
-function RegistrationModule({ authStore, apiErrorStore }: RegistrationModuleProps) {
+function RegistrationModule({ authStore }: RegistrationModuleProps) {
   const theme = useTheme();
+  const { withLoading } = useLoading();
   const [isLogin, setIsLogin] = useState(false);
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState<UserModel>(initialUser);
@@ -47,24 +46,20 @@ function RegistrationModule({ authStore, apiErrorStore }: RegistrationModuleProp
 
   async function handleSubmit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
-    try {
-      if (isLogin) {
-        await withLoading(async () => {
-          const res = await auth(input, Role.User);
-          authStore.authenticate(res.token, res.data);
-          navigate('/schedule', { replace: true });
-        }, setLoading);
-        return;
-      }
-
+    if (isLogin) {
       await withLoading(async () => {
-        const res = await register({ ...input, status: UserStatus.PendingPayment });
+        const res = await auth(input, Role.User);
         authStore.authenticate(res.token, res.data);
-        navigate('/plans', { replace: true });
+        navigate('/schedule', { replace: true });
       }, setLoading);
-    } catch (error: unknown) {
-      apiErrorStore.showError(error);
+      return;
     }
+
+    await withLoading(async () => {
+      const res = await register({ ...input, status: UserStatus.PendingPayment });
+      authStore.authenticate(res.token, res.data);
+      navigate('/plans', { replace: true });
+    }, setLoading);
   }
 
   return (
@@ -150,4 +145,4 @@ function RegistrationModule({ authStore, apiErrorStore }: RegistrationModuleProp
   );
 }
 
-export default injectMobxStore(['authStore', 'apiErrorStore'], RegistrationModule);
+export default injectMobxStore('authStore', RegistrationModule);

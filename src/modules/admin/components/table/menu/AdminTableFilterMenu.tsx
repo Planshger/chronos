@@ -1,9 +1,7 @@
 import { Button, Modal, SelectChangeEvent, Stack, Typography, useTheme } from '@mui/material';
-import { PaginationModel } from '../../../models/user_pagination_model';
-import { Role, UserStatus, useApiError } from '../../../../../shared';
+import { Role, UserStatus } from '../../../../../shared';
 import { ADMIN_PLAN_OPTIONS } from '../../../constants/adminTableOptions';
 import { memo, useCallback, useEffect, useState } from 'react';
-import { getFilterData } from '../../../datasources/admin_data_source';
 import { Close } from '@mui/icons-material';
 import DropdownList from '../../DropdownList';
 import { headCells } from '../AdminTableHead';
@@ -18,7 +16,7 @@ export interface FilterValuesProps {
 interface AdminTableFilterMenuProps {
   onClose: () => void;
   open: boolean;
-  setData: (data: PaginationModel) => void;
+  onFiltersChange: (filters: { id: AdminTableField; value: string }[]) => void;
   currentPage: number;
   perPage: number;
   searchProp: string;
@@ -37,9 +35,8 @@ const menuItems = new Map<AdminTableField, string[]>([
   [AdminTableField.Role, Object.values(Role)],
 ]);
 
-function AdminTableFilterMenu({ onClose, open, setData, perPage, currentPage, searchProp }: AdminTableFilterMenuProps) {
+function AdminTableFilterMenu({ onClose, open, onFiltersChange, searchProp }: AdminTableFilterMenuProps) {
   const [filterValues, setFilterValues] = useState<FilterValuesProps[]>(initialprops);
-  const { showError } = useApiError();
   const theme = useTheme();
 
   const handleChange = useCallback((e: SelectChangeEvent<string>, id: AdminTableField) => {
@@ -52,14 +49,9 @@ function AdminTableFilterMenu({ onClose, open, setData, perPage, currentPage, se
   }, []);
 
   const loadDataFromFilter = useCallback(async () => {
-    try {
-      const data = await getFilterData(currentPage, perPage, filterValues);
-      setData(data);
-      onClose();
-    } catch (error) {
-      showError(error);
-    }
-  }, [filterValues, currentPage, perPage, onClose, setData, showError]);
+    onFiltersChange(filterValues);
+    onClose();
+  }, [filterValues, onClose, onFiltersChange]);
 
   useEffect(() => {
     setFilterValues((prev) => [

@@ -1,6 +1,6 @@
 import { Box, Button, Modal, Stack, Switch, TextField, Typography, useTheme } from '@mui/material';
 import { deletePlans, getAllPlans, initialPlan, PlanModel } from '../../../plans';
-import { injectMobxStore, withLoading, useApiError, NumberField, Loader } from '../../../../shared';
+import { injectMobxStore, useLoading, useApiError, NumberField, Loader } from '../../../../shared';
 import { useCallback, useEffect, useState } from 'react';
 import SettingsStore from '../../stores/SettingsStore';
 import { Close } from '@mui/icons-material';
@@ -55,6 +55,7 @@ function AdminEditManagePlansSettings({
   addPlan,
 }: AdminEditManagePlansSettingsProps) {
   const [editedPlan, setEditedPlan] = useState<PlanModel>(isCreate ? initialPlan : plan);
+  const { withLoading } = useLoading();
   const { showError } = useApiError();
   const theme = useTheme();
 
@@ -96,18 +97,14 @@ function AdminEditManagePlansSettings({
 
   const handleDeletePlan = useCallback(
     async (id: number) => {
-      try {
-        await withLoading(async () => {
-          await deletePlans(id);
-          const plans = await getAllPlans();
-          setPlans(plans);
-        }, settingsStore.setLoading);
+      await withLoading(async () => {
+        await deletePlans(id);
+        const plans = await getAllPlans();
+        setPlans(plans);
         onClose();
-      } catch (error) {
-        showError(error);
-      }
+      }, settingsStore.setLoading);
     },
-    [settingsStore, setPlans, onClose, showError],
+    [settingsStore, setPlans, onClose, withLoading],
   );
 
   const handleDeleteEditedPlan = useCallback(() => handleDeletePlan(editedPlan.id ?? 0), [handleDeletePlan, editedPlan.id]);

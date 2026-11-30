@@ -19,7 +19,7 @@ export const headCells: readonly HeadCell[] = [
 interface AdminTableProps {
   numSelected: number;
   onSort: (id: SortField, order: SortOrder) => void;
-  onSelectAllClick: (event: React.ChangeEvent<HTMLInputElement>) => void;
+  onSelectAllClick: (checked: boolean) => void;
   rowCount: number;
 }
 
@@ -44,7 +44,7 @@ function AdminTableHead({ onSelectAllClick, numSelected, rowCount, onSort }: Adm
             color="primary"
             indeterminate={numSelected > 0 && numSelected < rowCount}
             checked={rowCount > 0 && numSelected === rowCount}
-            onChange={onSelectAllClick}
+            onChange={(e) => onSelectAllClick(e.target.checked)}
             slotProps={{ input: { 'aria-label': 'select all desserts' } }}
           />
         </TableCell>

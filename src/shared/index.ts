@@ -15,7 +15,7 @@ export { Role, UserStatus, initialUser, isAuthorizedUser } from './models/user_m
 
 export { default as injectMobxStore } from './utils/injectMobxStore';
 export { renderRouteFallback } from './utils/renderRouteFallback';
-export { withLoading } from './utils/withLoading';
+export { useLoading } from './utils/useLoading';
 
 export { default as Loader } from './ui/Loader';
 export { default as NumberField } from './ui/NumberField';

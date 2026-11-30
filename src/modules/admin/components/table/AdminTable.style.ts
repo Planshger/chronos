@@ -1,4 +1,4 @@
-import { Box, Stack } from '@mui/material';
+import { Box, Stack, TableRow, TextField } from '@mui/material';
 import { Toolbar } from '@mui/material';
 import { alpha, styled } from '@mui/material/styles';
 
@@ -19,6 +19,23 @@ export const SearchFields = styled(Stack)(({ theme }) => ({
   },
 }));
 
+export const AdminTableRow = styled(TableRow)({
+  cursor: 'pointer',
+  '& .edit-button': { opacity: 0, transition: 'opacity 0.15s ease' },
+  '&:hover .edit-button': { opacity: 1 },
+});
+
+export const EmailTextField = styled(TextField)(({ theme }) => ({
+  width: '100%',
+  flex: 1,
+  [theme.breakpoints.up('sm')]: {
+    width: 160,
+    flex: 'none',
+  },
+  '& .MuiInputBase-nameSearchInput.Mui-disabled': {
+    WebkitTextFillColor: theme.palette.text.secondary,
+  },
+}));
 interface ToolbarStyleProps {
   hasSelection: boolean;
 }

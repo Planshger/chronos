@@ -10,3 +10,8 @@ export interface PaginationModel {
   };
   items: UserModel[];
 }
+
+export const initialUsersProps: PaginationModel = {
+  items: [],
+  meta: { total_items: 0, total_pages: 0, current_page: 1, per_page: 5, remaining_count: 0 },
+};

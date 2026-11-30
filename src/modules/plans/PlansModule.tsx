@@ -2,10 +2,9 @@ import { Box, Typography } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import {
   injectMobxStore,
-  withLoading,
+  useLoading,
   isAuthorizedUser,
   UserStatus,
-  useApiError,
   updateUserData,
   Role,
   Loader,
@@ -25,40 +24,36 @@ interface PlansPageProps {
 
 function PlansPage({ authStore }: PlansPageProps) {
   const navigate = useNavigate();
+  const { withLoading } = useLoading();
   const [plans, setPlans] = useState<PlanModel[]>([]);
   const [loading, setLoading] = useState<boolean>(false);
   const user = authStore.user;
-  const { showError } = useApiError();
 
   const savePlanFromUser = useCallback(
     async (namePlan: string) => {
       if (user.role === Role.User && isAuthorizedUser(user)) {
-        try {
-          await withLoading(async () => {
-            const updatedUser = await updateUserData({
-              ...user,
-              plan: namePlan,
-              status: UserStatus.Active,
-            });
-            authStore.setUser(updatedUser);
-          }, setLoading);
+        await withLoading(async () => {
+          const updatedUser = await updateUserData({
+            ...user,
+            plan: namePlan,
+            status: UserStatus.Active,
+          });
+          authStore.setUser(updatedUser);
           navigate('/schedule');
-        } catch (error) {
-          showError(error);
-        }
+        }, setLoading);
       } else {
         navigate('/register');
       }
     },
-    [user, navigate, showError, authStore],
+    [user, navigate, authStore, withLoading],
   );
 
   useEffect(() => {
     withLoading(async () => {
       const plans = await getAllPlans();
       setPlans(plans);
-    }, setLoading).catch(showError);
-  }, [showError]);
+    }, setLoading);
+  }, [withLoading]);
 
   return (
     <PlansPageRoot>

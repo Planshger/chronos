@@ -1,6 +1,6 @@
 import { addPlan, getAllPlans, initialPlan, PlanCard, PlanModel, updatePlanData } from '../../../plans';
 import AdminEditManagePlansSettings from './AdminEditManagePlansSettings';
-import { injectMobxStore, withLoading, useApiError } from '../../../../shared';
+import { injectMobxStore, useLoading } from '../../../../shared';
 import { useCallback, useEffect, useState } from 'react';
 import SettingsStore from '../../stores/SettingsStore';
 import { Box, Button } from '@mui/material';
@@ -12,7 +12,7 @@ interface AdminManagePlansSettingsProps {
 }
 
 function AdminManagePlansSettings({ settingsStore }: AdminManagePlansSettingsProps) {
-  const { showError } = useApiError();
+  const { withLoading } = useLoading();
   const [plans, setPlans] = useState<PlanModel[]>([]);
   const [changePlans, setChangePlans] = useState<{
     openEdit: boolean;
@@ -21,8 +21,8 @@ function AdminManagePlansSettings({ settingsStore }: AdminManagePlansSettingsPro
   }>({ openEdit: false, openCreate: false, plan: initialPlan });
 
   const loadData = useCallback(() => {
-    withLoading(() => getAllPlans().then((res) => setPlans(res)), settingsStore.setLoading).catch(showError);
-  }, [settingsStore, showError]);
+    return withLoading(() => getAllPlans().then((res) => setPlans(res)), settingsStore.setLoading);
+  }, [settingsStore, withLoading]);
 
   const loadAddPlan = useCallback(
     async (plan: PlanModel) => {

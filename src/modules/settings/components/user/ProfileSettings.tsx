@@ -1,4 +1,4 @@
-import { UserModel, initialUser, injectMobxStore, withLoading, useApiError, updateUserData } from '../../../../shared';
+import { UserModel, initialUser, injectMobxStore, useLoading, updateUserData } from '../../../../shared';
 import { ChangeEvent, useCallback, useState } from 'react';
 import { Button, Stack, TextField } from '@mui/material';
 import SettingsStore from '../../stores/SettingsStore';
@@ -11,7 +11,7 @@ interface ProfileSettingsProps {
 
 function ProfileSettings({ authStore, settingsStore }: ProfileSettingsProps) {
   const user = authStore.user;
-  const { showError } = useApiError();
+  const { withLoading } = useLoading();
   const [editUser, setEditUser] = useState<UserModel>(user ?? initialUser);
 
   const onChange = useCallback((e: ChangeEvent<HTMLInputElement | HTMLTextAreaElement, Element>) => {
@@ -21,16 +21,12 @@ function ProfileSettings({ authStore, settingsStore }: ProfileSettingsProps) {
 
   const onClick = useCallback(async () => {
     if (user?.email !== editUser.email || user?.name !== editUser.name) {
-      try {
-        await withLoading(
-          () => updateUserData(editUser).then((updatedUser) => authStore.setUser(updatedUser)),
-          settingsStore.setLoading,
-        );
-      } catch (error) {
-        showError(error);
-      }
+      await withLoading(
+        () => updateUserData(editUser).then((updatedUser) => authStore.setUser(updatedUser)),
+        settingsStore.setLoading,
+      );
     }
-  }, [editUser, user, settingsStore, showError, authStore]);
+  }, [editUser, user, settingsStore, authStore, withLoading]);
 
   return (
     <Stack spacing={6} sx={{ width: { xs: '100%', sm: '80%', md: '60%' }, mx: 'auto', mt: { xs: 4, sm: 6, md: 8 } }}>

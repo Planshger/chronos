@@ -5,8 +5,7 @@ import {
   initialUser,
   Role,
   injectMobxStore,
-  ApiErrorStore,
-  withLoading,
+  useLoading,
   Loader,
   AuthFormCard,
   AuthFormContent,
@@ -20,11 +19,11 @@ import AuthStore from './stores/AuthStore';
 
 interface AdminLoginModuleProps {
   authStore: AuthStore;
-  apiErrorStore: ApiErrorStore;
 }
 
-function AdminLoginModule({ authStore, apiErrorStore }: AdminLoginModuleProps) {
+function AdminLoginModule({ authStore }: AdminLoginModuleProps) {
   const theme = useTheme();
+  const { withLoading } = useLoading();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
   const [input, setInput] = useState<UserModel>(initialUser);
@@ -36,15 +35,11 @@ function AdminLoginModule({ authStore, apiErrorStore }: AdminLoginModuleProps) {
   async function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    try {
-      await withLoading(async () => {
-        const res = await auth(input, Role.Admin);
-        authStore.authenticate(res.token, res.data);
-        navigate('/admin', { replace: true });
-      }, setLoading);
-    } catch (error: unknown) {
-      apiErrorStore.showError(error);
-    }
+    await withLoading(async () => {
+      const res = await auth(input, Role.Admin);
+      authStore.authenticate(res.token, res.data);
+      navigate('/admin', { replace: true });
+    }, setLoading);
   }
 
   return (
@@ -107,4 +102,4 @@ function AdminLoginModule({ authStore, apiErrorStore }: AdminLoginModuleProps) {
   );
 }
 
-export default injectMobxStore(['authStore', 'apiErrorStore'], AdminLoginModule);
+export default injectMobxStore('authStore', AdminLoginModule);

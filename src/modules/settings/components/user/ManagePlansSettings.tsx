@@ -1,5 +1,5 @@
 import { Button, Grid, Stack, Typography } from '@mui/material';
-import { injectMobxStore, withLoading, UserStatus, useApiError, updateUserData } from '../../../../shared';
+import { injectMobxStore, useLoading, UserStatus, updateUserData } from '../../../../shared';
 import SettingsStore from '../../stores/SettingsStore';
 import { AutoAwesome } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
@@ -14,22 +14,18 @@ interface ManagePlansSettingsProps {
 
 function ManagePlansSettings({ authStore, settingsStore }: ManagePlansSettingsProps) {
   const user = authStore.user;
-  const { showError } = useApiError();
+  const { withLoading } = useLoading();
   const navigate = useNavigate();
 
   const handleNavigateToPlans = useCallback(() => navigate('/plans'), [navigate]);
 
   const cancelPlan = useCallback(async () => {
     if (!user) return;
-    try {
-      await withLoading(
-        () => updateUserData({ ...user, plan: '', status: UserStatus.PendingPayment }).then((res) => authStore.setUser(res)),
-        settingsStore.setLoading,
-      );
-    } catch (error) {
-      showError(error);
-    }
-  }, [user, settingsStore, authStore, showError]);
+    await withLoading(
+      () => updateUserData({ ...user, plan: '', status: UserStatus.PendingPayment }).then((res) => authStore.setUser(res)),
+      settingsStore.setLoading,
+    );
+  }, [user, settingsStore, authStore, withLoading]);
 
   if (!user) return null;
 
