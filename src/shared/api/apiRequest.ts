@@ -16,6 +16,25 @@ export function registerUnauthorizedHandler(handler: UnauthorizedHandler): () =>
   };
 }
 
+function getHttpErrorText(body: string, statusText: string): string {
+  if (!body.trim()) return statusText;
+
+  try {
+    const payload: unknown = JSON.parse(body);
+    if (payload && typeof payload === 'object') {
+      const { error, message } = payload as Record<string, unknown>;
+      const details = [message, error].filter(
+        (value): value is string => typeof value === 'string' && value.trim().length > 0,
+      );
+      if (details.length > 0) return [...new Set(details)].join(': ');
+    }
+  } catch {
+    return body;
+  }
+
+  return body;
+}
+
 export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
   const headers = new Headers(options.headers);
   const token = AUTH_ENDPOINTS.has(path) ? null : getToken();
@@ -46,10 +65,23 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (!response.ok) {
+    let responseBody: string;
+    try {
+      responseBody = await response.text();
+    } catch (error) {
+      throw new NetworkError(method, path, error);
+    }
+
     if (response.status === 401 && token) {
       unauthorizedHandler?.(token);
     }
-    throw new HttpError(method, path, response.status, response.statusText);
+    throw new HttpError(
+      method,
+      path,
+      response.status,
+      response.statusText,
+      getHttpErrorText(responseBody, response.statusText),
+    );
   }
 
   if (response.status === 204) {
@@ -64,6 +96,10 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
 
   if (!body.trim() && method === 'DELETE') {
+    return undefined as T;
+  }
+
+  if (!body && method !== 'GET') {
     return undefined as T;
   }
 

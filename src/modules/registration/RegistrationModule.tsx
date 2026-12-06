@@ -4,7 +4,6 @@ import {
   UserModel,
   initialUser,
   Role,
-  UserStatus,
   injectMobxStore,
   useLoading,
   Loader,
@@ -12,6 +11,8 @@ import {
   AuthFormContent,
   AuthSubmitButton,
   PageBackLink,
+  RegisterDTO,
+  LoginDTO,
 } from '../../shared';
 import { useNavigate } from 'react-router-dom';
 import { auth, AuthStore, register } from '../auth';
@@ -48,18 +49,33 @@ function RegistrationModule({ authStore }: RegistrationModuleProps) {
     e.preventDefault();
     if (isLogin) {
       await withLoading(async () => {
-        const res = await auth(input, Role.User);
-        authStore.authenticate(res.token, res.data);
+        const res = await auth(loginModelFromDTO(input), Role.User);
+        authStore.authenticate({ access_token: res.access_token, refresh_token: res.refresh_token }, res.user);
         navigate('/schedule', { replace: true });
       }, setLoading);
       return;
     }
 
     await withLoading(async () => {
-      const res = await register({ ...input, status: UserStatus.PendingPayment });
-      authStore.authenticate(res.token, res.data);
+      const res = await register({ ...registerMoodelFromDTO(input) });
+      authStore.authenticate({ access_token: res.access_token, refresh_token: res.refresh_token }, res.user);
       navigate('/plans', { replace: true });
     }, setLoading);
+  }
+
+  function registerMoodelFromDTO(user: UserModel): RegisterDTO {
+    return {
+      name: user.name,
+      email: user.email,
+      password: user.password,
+    };
+  }
+
+  function loginModelFromDTO(user: UserModel): LoginDTO {
+    return {
+      email: user.email,
+      password: user.password,
+    };
   }
 
   return (

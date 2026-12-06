@@ -15,7 +15,7 @@ interface LandingPageProps {
 
 function LandingPage({ authStore }: LandingPageProps) {
   const theme = useTheme();
-  const token = authStore.token;
+  const token = authStore.tokens.access_token;
   const user = authStore.user;
   const navigator = useNavigate();
 
@@ -26,7 +26,7 @@ function LandingPage({ authStore }: LandingPageProps) {
       } else {
         navigator('/schedule');
       }
-      if (user.plan === '' && user.role === Role.User) {
+      if (user.plan === null && user.role === Role.User) {
         navigator('/plans');
       }
     } else {

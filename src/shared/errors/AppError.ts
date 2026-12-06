@@ -30,11 +30,12 @@ export class HttpError extends AppError {
     public readonly path: string,
     public readonly status: number,
     public readonly statusText: string,
+    public readonly text: string,
   ) {
     super(
       `${method} ${path} failed with status ${status}${statusText ? ` ${statusText}` : ''}`,
       'HTTP_ERROR',
-      status >= 500 ? 'На сервере произошла ошибка. Попробуйте позже.' : 'Не удалось выполнить запрос. Попробуйте ещё раз.',
+      status >= 500 ? 'На сервере произошла ошибка. Попробуйте позже.' : text,
     );
   }
 }

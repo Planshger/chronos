@@ -37,7 +37,10 @@ function AdminLoginModule({ authStore }: AdminLoginModuleProps) {
 
     await withLoading(async () => {
       const res = await auth(input, Role.Admin);
-      authStore.authenticate(res.token, res.data);
+      await authStore.authenticate(
+        { access_token: res.access_token, refresh_token: res.refresh_token },
+        res.user,
+      );
       navigate('/admin', { replace: true });
     }, setLoading);
   }

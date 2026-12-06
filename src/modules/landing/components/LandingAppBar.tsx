@@ -13,17 +13,17 @@ interface LandingAppBarProps {
 }
 
 const LandingAppBar = ({ authStore }: LandingAppBarProps) => {
-  const { logout, user, token } = authStore;
+  const { logout, user, tokens } = authStore;
   const navigate = useNavigate();
 
   const onClick = useCallback(() => {
     let url = user.role === Role.Admin ? '/admin' : '/schedule';
-    if (!token) {
+    if (!tokens.access_token) {
       navigate('/register');
     } else {
       navigate(url);
     }
-  }, [navigate, token, user.role]);
+  }, [navigate, tokens.access_token, user.role]);
 
   return (
     <Box sx={{ p: 4 }}>
@@ -33,7 +33,7 @@ const LandingAppBar = ({ authStore }: LandingAppBarProps) => {
             Chronos
           </Typography>
 
-          {token ? (
+          {tokens.access_token ? (
             <Button onClick={logout} sx={{ color: 'error.main' }}>
               Выход
             </Button>

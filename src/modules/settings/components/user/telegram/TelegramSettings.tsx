@@ -17,7 +17,7 @@ interface TelegramStatusState {
 }
 
 function TelegramSettings({ authStore }: TelegramSettingsProps) {
-  const token = authStore.token;
+  const token = authStore.tokens.access_token;
   const user = authStore.user;
   const [status, setStatus] = useState<TelegramStatusState>({
     token,
@@ -32,11 +32,11 @@ function TelegramSettings({ authStore }: TelegramSettingsProps) {
     setStatus({ token, linked: null, loadFailed: false });
     try {
       const currentUser = await authMe(token);
-      if (authStore.token === token) {
+      if (authStore.tokens.access_token === token) {
         setStatus({ token, linked: currentUser ? currentUser.tgLinked : false, loadFailed: false });
       }
     } catch (error) {
-      if (authStore.token === token) {
+      if (authStore.tokens.access_token === token) {
         setStatus({ token, linked: null, loadFailed: true });
         showError(error);
       }

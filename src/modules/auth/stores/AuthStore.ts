@@ -3,21 +3,21 @@ import {
   initialUser,
   Role,
   UserStatus,
-  getToken,
-  setTokenInStorage,
   BlockedUserError,
   NotActiveUserError,
+  getTokens,
+  setTokensInStorage,
 } from '../../../shared';
-import { authMe } from '../datasources/authorization_data_source';
+import { authMe, Logout } from '../datasources/authorization_data_source';
 import { makeAutoObservable, runInAction } from 'mobx';
 
 type ShowError = (error: unknown) => void;
 
 export default class AuthStore {
-  token = getToken();
+  tokens = getTokens();
   user: UserModel = initialUser;
 
-  isAuthChecked = !this.token;
+  isAuthChecked = !this.tokens.access_token;
   private requestId = 0;
 
   constructor(private readonly showError: ShowError) {
@@ -25,34 +25,39 @@ export default class AuthStore {
   }
 
   setUser(user: UserModel): void {
-    if (!this.token || !this.user.id || user.id !== this.user.id) return;
+    if (!this.tokens.access_token || !this.user.id || user.id !== this.user.id) return;
 
     this.user = user;
   }
 
   private resetSession(isAuthChecked: boolean): number {
     ++this.requestId;
-    this.token = '';
+    this.tokens = { access_token: '', refresh_token: '' };
     this.user = initialUser;
     this.isAuthChecked = isAuthChecked;
     return this.requestId;
   }
 
-  logout(): void {
+  async logout(): Promise<void> {
+    const refreshToken = this.tokens.refresh_token;
+    const accessToken = this.tokens.access_token;
     this.resetSession(true);
-    setTokenInStorage(null);
+    setTokensInStorage(null);
+    if (refreshToken) {
+      await Logout(refreshToken, accessToken);
+    }
   }
 
   handleUnauthorized(token: string): Role | null {
-    if (token !== this.token) return null;
+    if (token !== this.tokens.access_token) return null;
 
     const role = this.user.role;
     this.logout();
     return role;
   }
 
-  async authenticate(token = this.token, userData?: UserModel): Promise<void> {
-    if (!token) {
+  async authenticate(tokens = this.tokens, userData?: UserModel): Promise<void> {
+    if (!tokens?.access_token) {
       this.logout();
       return;
     }
@@ -60,7 +65,7 @@ export default class AuthStore {
     const requestId = this.resetSession(false);
 
     try {
-      const user = userData ?? (await authMe(token));
+      const user = userData ?? (await authMe(tokens.access_token));
       if (requestId !== this.requestId) return;
 
       if (!user) {
@@ -76,10 +81,10 @@ export default class AuthStore {
         throw new NotActiveUserError();
       }
 
-      setTokenInStorage(token);
+      setTokensInStorage(tokens);
 
       runInAction(() => {
-        this.token = token;
+        this.tokens = tokens;
         this.user = user;
       });
     } catch (error) {

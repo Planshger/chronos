@@ -1,17 +1,28 @@
-import { HttpError, InvalidCredentialsError, InvalidUserRoleError, UserModel, Role, apiRequest, queryClient } from '../../../shared';
+import {
+  HttpError,
+  InvalidCredentialsError,
+  InvalidUserRoleError,
+  UserModel,
+  RegisterDTO,
+  Role,
+  apiRequest,
+  queryClient,
+  LoginDTO,
+} from '../../../shared';
+
 import { RegisterUserModel } from '../models/register_user_model';
 
-export async function register(user: UserModel, role: Role = Role.User): Promise<RegisterUserModel> {
+export async function register(user: RegisterDTO): Promise<RegisterUserModel> {
   return apiRequest<RegisterUserModel>('/register', {
     method: 'POST',
-    body: JSON.stringify({ ...user, role }),
+    body: JSON.stringify({ ...user }),
   });
 }
 
-export async function auth(user: UserModel, role: Role): Promise<RegisterUserModel> {
+export async function auth(user: LoginDTO, role: Role): Promise<RegisterUserModel> {
   let data: RegisterUserModel;
   try {
-    data = await apiRequest<RegisterUserModel>('/auth', {
+    data = await apiRequest<RegisterUserModel>('/login', {
       method: 'POST',
       body: JSON.stringify({
         email: user.email,
@@ -25,19 +36,27 @@ export async function auth(user: UserModel, role: Role): Promise<RegisterUserMod
     throw error;
   }
 
-  if (data.data.role !== role) {
+  if (data.user.role !== role) {
     throw new InvalidUserRoleError();
   }
 
   return data;
 }
 
-export async function authMe(token: string): Promise<UserModel | null> {
+export function authMe(token: string): Promise<UserModel | null> {
   return queryClient.query({
     queryKey: ['authMe', token],
     queryFn: () =>
       apiRequest<UserModel | null>('/auth_me', {
         headers: { Authorization: `Bearer ${token}` },
       }),
+  });
+}
+
+export function Logout(refreshToken: string, accessToken: string): Promise<unknown> {
+  return apiRequest<unknown>('/auth/logout', {
+    method: 'POST',
+    body: JSON.stringify({ refresh_token: refreshToken }),
+    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
   });
 }

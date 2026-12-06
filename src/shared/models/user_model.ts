@@ -21,6 +21,17 @@ export default interface UserModel {
   role: Role;
 }
 
+export interface RegisterDTO {
+  name: string;
+  email: string;
+  password?: string;
+}
+
+export interface LoginDTO {
+  email: string;
+  password?: string;
+}
+
 export const initialUser: UserModel = {
   id: -1,
   name: '',

@@ -1,6 +1,7 @@
 import { UserModel } from '../../../shared';
 
 export interface RegisterUserModel {
-  token: string;
-  data: UserModel;
+  user: UserModel;
+  access_token: string;
+  refresh_token: string;
 }
