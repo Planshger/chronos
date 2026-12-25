@@ -39,8 +39,9 @@ export async function editTask(dateKey: string, newTask: TaskItem, taskData: Tas
 
 export async function updateTasksData(task: TaskModel): Promise<TaskModel> {
   const cleaned: TaskModel = { ...task, tasks: emptyDays(task.tasks) };
-  return apiRequest<TaskModel>(`/tasks/${task.id}`, {
+  const updated = await apiRequest<TaskModel | undefined>(`/tasks/${task.id}`, {
     method: 'PATCH',
     body: JSON.stringify(cleaned),
   });
+  return updated ?? cleaned;
 }

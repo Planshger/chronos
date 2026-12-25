@@ -1,6 +1,6 @@
-import { injectMobxStore } from '../../../../shared';
+import { injectMobxStore, TaskType } from '../../../../shared';
 import { Button, Stack, TextField, useTheme } from '@mui/material';
-import { TaskItem, TaskType } from '../../models/task_model';
+import { TaskItem } from '../../models/task_model';
 import ScheduleStore from '../../stores/ScheduleStore';
 import { useState } from 'react';
 

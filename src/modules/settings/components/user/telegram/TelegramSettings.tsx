@@ -43,6 +43,13 @@ function TelegramSettings({ authStore }: TelegramSettingsProps) {
     }
   }, [authStore, token, showError]);
 
+  const handleTelegramLinked = useCallback(() => {
+    if (authStore.tokens.access_token === token) {
+      authStore.setUser({ ...authStore.user, tgLinked: true });
+      setStatus({ token, linked: true, loadFailed: false });
+    }
+  }, [authStore, token]);
+
   useEffect(() => {
     loadTelegramStatus();
   }, [loadTelegramStatus]);
@@ -63,7 +70,7 @@ function TelegramSettings({ authStore }: TelegramSettingsProps) {
   if (tgLinked === null) {
     return <Loader size={80} />;
   }
-  return !tgLinked ? <PageWithQR /> : <PageWithChat key={user.id} />;
+  return !tgLinked ? <PageWithQR token={token} onLinked={handleTelegramLinked} /> : <PageWithChat key={user.id} />;
 }
 
 export default injectMobxStore('authStore', TelegramSettings);

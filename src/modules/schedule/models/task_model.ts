@@ -1,3 +1,5 @@
+import { TaskType } from '../../../shared';
+
 export interface TaskModel {
   id?: number;
   userId: number;
@@ -15,11 +17,7 @@ export interface TaskItem {
   title: string;
   description: string;
   type: TaskType;
-}
-
-export enum TaskType {
-  Task = 'задача',
-  Meeting = 'встреча',
+  completed: boolean;
 }
 
 export const initialTaskItem: TaskItem = {
@@ -27,4 +25,5 @@ export const initialTaskItem: TaskItem = {
   title: '',
   description: '',
   type: TaskType.Task,
+  completed: false,
 };

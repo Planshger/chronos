@@ -3,11 +3,10 @@ import AdminManagePlansSettings from './components/admin/AdminManagePlansSetting
 import TelegramSettings from './components/user/telegram/TelegramSettings';
 import ManagePlansSettings from './components/user/ManagePlansSettings';
 import { AdminSettingsData, SettingsData } from './data/SettingsData';
-import AnalyticsSettings from './components/user/AnalyticsSettings';
 import { SettingsModel, SettingId } from './models/settings_model';
 import { injectMobxStore, Role, Loader } from '../../shared';
 import ProfileSettings from './components/user/ProfileSettings';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { SettingIcons } from './constants/SettingIcons';
 import MapSettings from './components/user/MapSettings';
 import ListSettings from './components/ListSettings';
@@ -24,6 +23,7 @@ import {
   SettingsSectionTitle,
   SettingsTitleIconWrapper,
 } from './SettingsModule.style';
+import AnalyticsSettings from '../../pages/settings/AnalyticsSettings';
 
 const settingsComponents: Partial<Record<SettingId, React.ComponentType>> = {
   [SettingId.Profile]: ProfileSettings,
@@ -48,8 +48,13 @@ function Settings({ authStore, settingsStore }: SettingsProps) {
   const currentPath = location.pathname.split('/').pop() || SettingId.Profile;
   const currentSettingId = Object.values(SettingId).find((id) => id === currentPath);
   const settingsData: SettingsModel[] = user?.role === Role.Admin ? AdminSettingsData : SettingsData;
+  const isAdminSetting = currentSettingId === SettingId.AdminProfile || currentSettingId === SettingId.AdminManagePlans;
 
   const CurrentComponent = (currentSettingId && settingsComponents[currentSettingId]) || ProfileSettings;
+
+  if (isAdminSetting && user.role !== Role.Admin) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSelect = (id: SettingId) => {
     navigate(`/settings/${id}`);

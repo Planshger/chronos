@@ -1,8 +1,8 @@
 // prettier-ignore
-import { Box, Button, Checkbox, Chip, Dialog, DialogContent, FormControlLabel, IconButton, Paper, Stack, Typography, useTheme } from '@mui/material';
-import { initialTaskItem, TaskItem, TaskType } from '../../models/task_model';
-import { Add, Close, Delete, Edit, ExpandMore } from '@mui/icons-material';
-import { injectMobxStore, Loader } from '../../../../shared';
+import { Box, Button, Checkbox, Chip, Dialog, DialogContent, FormControlLabel, IconButton, Paper, Stack, Tooltip, Typography, useTheme } from '@mui/material';
+import { initialTaskItem, TaskItem } from '../../models/task_model';
+import { Add, CheckCircle, CheckCircleOutlineOutlined, Close, Delete, Edit, ExpandMore } from '@mui/icons-material';
+import { injectMobxStore, Loader, TaskType } from '../../../../shared';
 import TaskCreateDialogContent from './TaskCreateDialogContent';
 import TaskEditDialogContent from './TaskEditDialogContent';
 import { ScheduleModal } from '../../stores/ScheduleStore';
@@ -99,7 +99,19 @@ function TaskDialogContent({ dayTasks, scheduleStore }: TaskDialogContentProps) 
             )}
 
             {dayTasks.map((task) => (
-              <Paper key={task.id} variant="outlined" sx={{ p: 2, borderRadius: 3 }}>
+              <Paper
+                key={task.id}
+                variant="outlined"
+                sx={{
+                  p: 2,
+                  borderRadius: 3,
+                  borderColor: task.completed ? 'success.light' : undefined,
+                  transition: 'background-color 0.2s, border-color 0.2s',
+                  ...(task.completed && {
+                    backgroundColor: (theme) => `${theme.palette.success.main}12`,
+                  }),
+                }}
+              >
                 <Stack
                   direction="row"
                   sx={{
@@ -115,7 +127,7 @@ function TaskDialogContent({ dayTasks, scheduleStore }: TaskDialogContentProps) 
                       onChange={(e) => toggleOne(task.id, e.target.checked)}
                     />
 
-                    <Box>
+                    <Box sx={{ minWidth: 0 }}>
                       <Chip
                         label={task.type === TaskType.Meeting ? 'Встреча' : 'Задача'}
                         size="small"
@@ -123,28 +135,54 @@ function TaskDialogContent({ dayTasks, scheduleStore }: TaskDialogContentProps) 
                         sx={{ mb: 0.5, fontSize: '0.6rem', height: 20 }}
                       />
 
-                      <Typography variant="body2">{task.title}</Typography>
+                      <Typography
+                        variant="body2"
+                        sx={{
+                          textDecoration: task.completed ? 'line-through' : 'none',
+                          textDecorationColor: 'success.main',
+                          textDecorationThickness: '2px',
+                          color: task.completed ? 'text.secondary' : 'text.primary',
+                          transition: 'color 0.2s',
+                        }}
+                      >
+                        {task.title}
+                      </Typography>
                     </Box>
                   </Stack>
 
-                  <IconButton
-                    className="edit-button"
-                    size="small"
-                    onClick={() => setEditModal(task.id)}
-                    sx={{ position: 'absolute', right: 50 }}
-                  >
-                    <Edit fontSize="small" sx={{ color: theme.palette.text.primary }} />
-                  </IconButton>
+                  <Stack direction="row" spacing={0.25} sx={{ alignItems: 'center', flexShrink: 0 }}>
+                    <Tooltip title={task.completed ? 'Вернуть в работу' : 'Отметить выполненной'}>
+                      <span>
+                        <IconButton
+                          size="small"
+                          aria-label={task.completed ? 'Вернуть задачу в работу' : 'Отметить задачу выполненной'}
+                          disabled={scheduleStore.loading}
+                          onClick={() => scheduleStore.handleToggleTaskCompletion(task)}
+                          sx={{ color: task.completed ? 'success.main' : 'text.secondary' }}
+                        >
+                          {task.completed ? <CheckCircle fontSize="small" /> : <CheckCircleOutlineOutlined fontSize="small" />}
+                        </IconButton>
+                      </span>
+                    </Tooltip>
 
-                  <IconButton size="small" onClick={() => setExpandedTaskId(expandedTaskId === task.id ? '' : task.id)}>
-                    <ExpandMore
-                      sx={{
-                        transition: 'transform 0.2s',
-                        transform: expandedTaskId === task.id ? 'rotate(180deg)' : 'none',
-                        color: 'grey.500',
-                      }}
-                    />
-                  </IconButton>
+                    <IconButton size="small" onClick={() => setEditModal(task.id)} aria-label="Редактировать задачу">
+                      <Edit fontSize="small" sx={{ color: theme.palette.text.primary }} />
+                    </IconButton>
+
+                    <IconButton
+                      size="small"
+                      onClick={() => setExpandedTaskId(expandedTaskId === task.id ? '' : task.id)}
+                      aria-label={expandedTaskId === task.id ? 'Свернуть описание' : 'Показать описание'}
+                    >
+                      <ExpandMore
+                        sx={{
+                          transition: 'transform 0.2s',
+                          transform: expandedTaskId === task.id ? 'rotate(180deg)' : 'none',
+                          color: 'grey.500',
+                        }}
+                      />
+                    </IconButton>
+                  </Stack>
                 </Stack>
 
                 {expandedTaskId === task.id && (

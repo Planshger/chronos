@@ -14,7 +14,7 @@ export const renderRouteFallback = (authStore: AuthStore, roles: Role[], locatio
     return <Navigate to="/register" state={{ from: location }} replace />;
   }
 
-  if ((user.plan === NO_PLAN_LABEL || user.plan === null) && user.role === Role.User && user.status === UserStatus.PendingPayment) {
+  if (user.plan === NO_PLAN_LABEL && user.role === Role.User && user.status === UserStatus.PendingPayment) {
     return <Navigate to="/plans" state={{ from: location }} replace />;
   }
 

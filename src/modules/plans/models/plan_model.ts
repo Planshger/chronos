@@ -4,7 +4,7 @@ export default interface PlanModel {
   price: number;
   features: string[];
   description: string;
-  durationOfActivity: number;
+  duration_days: number;
   popular: boolean;
   trial: boolean;
   active: boolean;
@@ -16,8 +16,19 @@ export const initialPlan: PlanModel = {
   price: 0,
   features: [],
   description: '',
-  durationOfActivity: 0,
+  duration_days: 0,
   popular: false,
   trial: false,
   active: false,
 };
+
+export interface PlanDTO {
+  name: string;
+  price: number;
+  features: string[];
+  description: string;
+  duration_days: number;
+  popular: boolean;
+  trial: boolean;
+  active: boolean;
+}

@@ -24,3 +24,5 @@ export { default as NumberField } from './ui/NumberField';
 export { default as theme } from './ui/theme/darkTheme';
 export { AuthFormCard, AuthFormContent, AuthSubmitButton } from './ui/style/AuthForm.style';
 export { PageBackLink } from './ui/style/PageBackLink.style';
+
+export { TaskType } from './models/task_model';

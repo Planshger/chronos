@@ -119,6 +119,20 @@ export default class ScheduleStore {
     );
   }
 
+  async handleToggleTaskCompletion(task: TaskItem): Promise<void> {
+    const dateKey = this.selectedDateKey;
+    const userId = this.userId;
+    if (!dateKey || userId === null) return;
+
+    await this.runRequest(
+      () => editTask(dateKey, { ...task, completed: !task.completed }, this.taskData),
+      (result) => {
+        this.taskData = result;
+      },
+      userId,
+    );
+  }
+
   async onDeleteTasks(ids: string[]): Promise<void> {
     const dateKey = this.selectedDateKey;
     const userId = this.userId;

@@ -1,5 +1,5 @@
 import { Box, CircularProgress, Divider, IconButton, Stack, TextField, Typography } from '@mui/material';
-import { getMessages, sendMessage } from '../../../data/datasources/messages_data_source';
+import { connectChatWebSocket, getMessages } from '../../../data/datasources/messages_data_source';
 import { ComponentProps, useCallback, useEffect, useRef, useState } from 'react';
 import { injectMobxStore, useApiError } from '../../../../../shared';
 import { MessageModel } from '../../../models/message_model';
@@ -8,8 +8,12 @@ import { AuthStore } from '../../../../auth';
 import TelegramIcon from '../TelegramIcon';
 import { ChatMessageBubble, ChatMessageTime, ChatMessagesViewport, ChatPageContent, ChatPanel } from './style/PageWithChat.style';
 
-const POLL_INTERVAL = 3000;
 const MAX_MESSAGES = 10;
+
+interface PendingMessage {
+  clientMessageId: string;
+  text: string;
+}
 
 interface PageWithChatProps {
   authStore: AuthStore;
@@ -20,18 +24,28 @@ function PageWithChat({ authStore }: PageWithChatProps) {
   const [messages, setMessages] = useState<MessageModel[]>([]);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(true);
+  const [connected, setConnected] = useState(false);
   const [sending, setSending] = useState(false);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const loadFailureReported = useRef(false);
+  const socketFailureReported = useRef(false);
+  const socketRef = useRef<WebSocket | null>(null);
+  const pendingMessageRef = useRef<PendingMessage | null>(null);
   const { showError } = useApiError();
 
+  const mergeMessages = useCallback((incoming: MessageModel[]) => {
+    setMessages((current) => {
+      const byId = new Map(current.map((message) => [message.id, message]));
+      incoming.forEach((message) => byId.set(message.id, message));
+      return [...byId.values()].sort((left, right) => left.id - right.id).slice(-MAX_MESSAGES);
+    });
+  }, []);
+
   const loadMessages = useCallback(async () => {
-    if (!user?.id) return;
     try {
-      const data = await getMessages(user.id);
-      const last10 = data.slice(0, MAX_MESSAGES).reverse();
-      setMessages(last10);
+      const data = await getMessages();
+      mergeMessages(data);
       loadFailureReported.current = false;
     } catch (err) {
       if (!loadFailureReported.current) {
@@ -41,30 +55,28 @@ function PageWithChat({ authStore }: PageWithChatProps) {
     } finally {
       setLoading(false);
     }
-  }, [user?.id, showError]);
+  }, [mergeMessages, showError]);
 
-  const handleSend = async () => {
+  const sendPendingMessage = useCallback((socket: WebSocket, message: PendingMessage) => {
+    if (socket.readyState !== WebSocket.OPEN) return;
+    socket.send(
+      JSON.stringify({
+        type: 'message.send',
+        clientMessageId: message.clientMessageId,
+        text: message.text,
+      }),
+    );
+  }, []);
+
+  const handleSend = () => {
     const text = input.trim();
-    if (!text || !user?.id || sending) return;
+    const socket = socketRef.current;
+    if (!text || !user?.id || sending || !socket || socket.readyState !== WebSocket.OPEN) return;
 
     setSending(true);
-
-    try {
-      await sendMessage({
-        text: text,
-        source: 'web',
-        userId: String(user.id),
-        telegramId: null,
-        createdAt: new Date().toISOString(),
-        processed: false,
-      });
-      setInput('');
-      await loadMessages();
-    } catch (err) {
-      showError(err);
-    } finally {
-      setSending(false);
-    }
+    const pendingMessage = { clientMessageId: crypto.randomUUID(), text };
+    pendingMessageRef.current = pendingMessage;
+    sendPendingMessage(socket, pendingMessage);
   };
 
   const handleKeyDown: ComponentProps<typeof TextField>['onKeyDown'] = (e) => {
@@ -75,11 +87,51 @@ function PageWithChat({ authStore }: PageWithChatProps) {
   };
 
   useEffect(() => {
-    if (!user?.id) return;
+    if (!user?.id) return undefined;
+    let active = true;
     loadMessages();
-    const id = setInterval(loadMessages, POLL_INTERVAL);
-    return () => clearInterval(id);
-  }, [user?.id, loadMessages]);
+    const disconnect = connectChatWebSocket(
+      (event) => {
+        if (event.type === 'message.created' && event.data) {
+          mergeMessages([event.data]);
+        } else if (event.type === 'message.ack' && event.data) {
+          mergeMessages([event.data]);
+          if (event.clientMessageId === pendingMessageRef.current?.clientMessageId) {
+            pendingMessageRef.current = null;
+            setInput('');
+            setSending(false);
+          }
+        } else if (event.type === 'error') {
+          if (event.clientMessageId === pendingMessageRef.current?.clientMessageId) {
+            pendingMessageRef.current = null;
+            setSending(false);
+          }
+          showError(new Error(event.error || 'Ошибка чата'));
+        }
+      },
+      (socket) => {
+        socketFailureReported.current = false;
+        setConnected(true);
+        socketRef.current = socket;
+        if (pendingMessageRef.current) {
+          sendPendingMessage(socket, pendingMessageRef.current);
+        }
+        loadMessages();
+      },
+      (error) => {
+        if (!active || socketFailureReported.current) return;
+        socketFailureReported.current = true;
+        setConnected(false);
+        showError(error);
+      },
+    );
+    return () => {
+      active = false;
+      socketRef.current?.close();
+      socketRef.current = null;
+      disconnect();
+    };
+  }, [user?.id, loadMessages, mergeMessages, sendPendingMessage, showError]);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -153,10 +205,16 @@ function PageWithChat({ authStore }: PageWithChatProps) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              disabled={sending}
+              disabled={sending || !connected}
+              helperText={!connected ? 'Подключение к чату...' : undefined}
             />
 
-            <IconButton color="primary" onClick={handleSend} disabled={!input.trim() || sending} sx={{ alignSelf: 'flex-end' }}>
+            <IconButton
+              color="primary"
+              onClick={handleSend}
+              disabled={!input.trim() || sending || !connected}
+              sx={{ alignSelf: 'flex-end' }}
+            >
               {sending ? <CircularProgress size={20} /> : <SendIcon />}
             </IconButton>
           </Stack>

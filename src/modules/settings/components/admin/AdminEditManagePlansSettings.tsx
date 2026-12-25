@@ -1,5 +1,5 @@
 import { Box, Button, Modal, Stack, Switch, TextField, Typography, useTheme } from '@mui/material';
-import { deletePlans, getAllPlans, initialPlan, PlanModel } from '../../../plans';
+import { deletePlans, getAllPlans, initialPlan, PlanDTO, PlanModel } from '../../../plans';
 import { injectMobxStore, useLoading, useApiError, NumberField, Loader } from '../../../../shared';
 import { useCallback, useEffect, useState } from 'react';
 import SettingsStore from '../../stores/SettingsStore';
@@ -81,9 +81,7 @@ function AdminEditManagePlansSettings({
     setEditedPlan((prev) => ({
       ...prev,
       trial: e.target.checked,
-      durationOfActivity: e.target.checked
-        ? daysToBackend(prev.durationOfActivity, false)
-        : monthsToDisplay(prev.durationOfActivity, false),
+      durationOfActivity: e.target.checked ? daysToBackend(prev.duration_days, false) : monthsToDisplay(prev.duration_days, false),
     }));
   }, []);
 
@@ -109,16 +107,29 @@ function AdminEditManagePlansSettings({
 
   const handleDeleteEditedPlan = useCallback(() => handleDeletePlan(editedPlan.id ?? 0), [handleDeletePlan, editedPlan.id]);
 
+  function modelFromDTO(plan: PlanModel): PlanDTO {
+    return {
+      name: plan.name,
+      price: plan.price,
+      features: plan.features,
+      description: plan.description,
+      duration_days: plan.duration_days,
+      popular: plan.popular,
+      trial: plan.trial,
+      active: plan.active,
+    };
+  }
+
   const handleSave = useCallback(async () => {
     const planToSend: PlanModel = {
       ...editedPlan,
-      durationOfActivity: daysToBackend(editedPlan.durationOfActivity, editedPlan.trial),
+      duration_days: daysToBackend(editedPlan.duration_days, editedPlan.trial),
       features: editedPlan.features ?? [],
     };
 
-    const allKeys = new Set<keyof PlanModel>([
-      ...(Object.keys(plan) as (keyof PlanModel)[]),
-      ...(Object.keys(planToSend) as (keyof PlanModel)[]),
+    const allKeys = new Set<keyof PlanDTO>([
+      ...(Object.keys(plan) as (keyof PlanDTO)[]),
+      ...(Object.keys(planToSend) as (keyof PlanDTO)[]),
     ]);
 
     const isChanged = [...allKeys].some((key) => {
@@ -132,7 +143,7 @@ function AdminEditManagePlansSettings({
 
     try {
       if (isCreate) {
-        await addPlan(planToSend);
+        await addPlan(modelFromDTO(planToSend));
       } else {
         await updatePlan(planToSend);
       }
@@ -145,7 +156,7 @@ function AdminEditManagePlansSettings({
   useEffect(() => {
     setEditedPlan({
       ...plan,
-      durationOfActivity: monthsToDisplay(plan.durationOfActivity, plan.trial),
+      duration_days: monthsToDisplay(plan.duration_days, plan.trial),
     });
   }, [plan]);
 
@@ -198,8 +209,8 @@ function AdminEditManagePlansSettings({
               name="durationOfActivity"
               label={`Длительность(${editedPlan.trial ? 'дней' : 'месяц'})`}
               size="small"
-              value={editedPlan.durationOfActivity}
-              onValueChange={(value) => handleValueChange('durationOfActivity', value)}
+              value={editedPlan.duration_days}
+              onValueChange={(value) => handleValueChange('duration_days', value)}
             />
           </Stack>
 

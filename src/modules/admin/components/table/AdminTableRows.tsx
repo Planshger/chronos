@@ -47,7 +47,14 @@ function AdminTableRows({ items, selected, onToggleSelect, openEditMenu }: Admin
             <TableCell align="center">{row.role}</TableCell>
 
             <TableCell align="left" padding="none">
-              <IconButton className="edit-button" size="small" onClick={() => openEditMenu(row)}>
+              <IconButton
+                className="edit-button"
+                size="small"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEditMenu(row);
+                }}
+              >
                 <Edit fontSize="small" sx={{ color: theme.palette.text.primary }} />
               </IconButton>
             </TableCell>

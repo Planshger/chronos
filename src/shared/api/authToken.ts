@@ -19,10 +19,15 @@ export function setTokenInStorage(token: string | null): void {
 }
 
 export function getTokens(): Tokens {
-  return {
+  var r = {
     refresh_token: localStorage.getItem(REF_TOKEN_KEY) ?? '',
     access_token: localStorage.getItem(TOKEN_KEY) ?? '',
-  } as Tokens;
+  };
+
+  console.log(`${r.access_token}`);
+  console.log(`${r.refresh_token}`);
+
+  return r;
 }
 
 export function setTokensInStorage(tokens: Tokens | null): void {

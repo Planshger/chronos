@@ -4,6 +4,7 @@ export interface MessageModel {
   source: string;
   userId: string;
   telegramId: string | null;
+  replyToMessageId?: number;
   createdAt: string;
   processed: boolean;
 }
